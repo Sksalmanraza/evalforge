@@ -52,17 +52,17 @@ class GEvalRubricMetric(Metric):
         _require_key()
         try:
             from deepeval.metrics import GEval
-            from deepeval.test_case import LLMTestCase, LLMTestCaseParams
+            from deepeval.test_case import LLMTestCase, SingleTurnParams
         except ImportError as e:  # pragma: no cover
             raise RuntimeError(
                 "deepeval isn't installed. Install with: pip install 'evalforge[llm]'"
             ) from e
 
         param_map = {
-            "input": LLMTestCaseParams.INPUT,
-            "actual_output": LLMTestCaseParams.ACTUAL_OUTPUT,
-            "retrieval_context": LLMTestCaseParams.RETRIEVAL_CONTEXT,
-            "expected_output": LLMTestCaseParams.EXPECTED_OUTPUT,
+            "input": SingleTurnParams.INPUT,
+            "actual_output": SingleTurnParams.ACTUAL_OUTPUT,
+            "retrieval_context": SingleTurnParams.RETRIEVAL_CONTEXT,
+            "expected_output": SingleTurnParams.EXPECTED_OUTPUT,
         }
         metric = GEval(
             name=self.name,

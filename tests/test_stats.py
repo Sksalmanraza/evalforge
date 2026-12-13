@@ -46,3 +46,28 @@ def test_diagnose_healthy_returns_no_pattern():
     summary = {"faithfulness": {"mean": 0.9}, "answer_relevancy": {"mean": 0.9}}
     findings = diagnose(summary)
     assert any("no obvious" in f["cause"].lower() for f in findings)
+
+
+def test_bootstrap_p_value_is_never_exactly_zero():
+    # 2000 resamples can't support a stronger claim than roughly 2/2001
+    res = paired_bootstrap([0.1] * 5, [0.9] * 5, n_resamples=2000)
+    assert res["p_value"] == pytest.approx(2 / 2001, abs=1e-4)
+
+
+def test_bootstrap_ci_brackets_the_delta():
+    res = paired_bootstrap([0.4, 0.6, 0.5, 0.7, 0.3], [0.5, 0.6, 0.8, 0.8, 0.4])
+    lo, hi = res["ci_95"]
+    assert lo < res["delta"] < hi
+
+
+@pytest.mark.parametrize("metric,mean,expected", [
+    ("contextual_recall", 0.4, "low recall"),
+    ("contextual_precision", 0.4, "low precision"),
+    ("context_overlap", 0.1, "weak grounding"),
+    ("pii_leak", 0.8, "PII"),
+    ("response_length", 0.8, "length band"),
+])
+def test_each_diagnosis_rule_fires_alone(metric, mean, expected):
+    findings = diagnose({metric: {"mean": mean}})
+    assert len(findings) == 1
+    assert expected in findings[0]["cause"]

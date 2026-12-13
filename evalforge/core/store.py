@@ -84,7 +84,7 @@ class EvalStore:
     def get_runs(self, limit: int = 20) -> list[dict]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM eval_runs ORDER BY timestamp DESC LIMIT ?", (limit,)
+                "SELECT * FROM eval_runs ORDER BY timestamp DESC, rowid DESC LIMIT ?", (limit,)
             ).fetchall()
             out = []
             for r in rows:
@@ -106,16 +106,6 @@ class EvalStore:
                 "SELECT * FROM eval_results WHERE run_id = ?", (run_id,)
             ).fetchall()]
             return d
-
-    def get_scores(self, run_id: str, metric_name: str) -> list[float]:
-        """Raw per-case scores for one metric in one run. Used by the A/B test."""
-        with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT score FROM eval_results WHERE run_id = ? AND metric_name = ? "
-                "ORDER BY test_case_id",
-                (run_id, metric_name),
-            ).fetchall()
-            return [r["score"] for r in rows]
 
     def get_scores_over_time(self, metric_name: str, config_name: str | None = None) -> list[dict]:
         query = (

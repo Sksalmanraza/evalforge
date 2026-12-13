@@ -28,9 +28,9 @@ jobs:
       # actually blocks a bad PR from merging.
       - run: pytest -v
 
-  # This job only runs the LLM-judged regression tests, and only when an API
-  # key is configured as a repo secret. It won't fail forks/PRs that can't see
-  # the secret -- it just skips. Uncomment `deepeval` install once you add it.
+  # The only job with DeepEval installed. It always checks our adapters against
+  # the real library (no key needed). The regression tests that call a live judge
+  # run only if OPENAI_API_KEY is a repo secret; otherwise, as on forks, they skip.
   rag-regression:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'pull_request' }}
@@ -39,7 +39,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,llm]"
+      - name: Check adapters against the installed DeepEval
+        run: pytest tests/test_llm_metrics.py -v
       - name: Run LLM regression tests (skips without key)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

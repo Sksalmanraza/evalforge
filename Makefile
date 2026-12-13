@@ -13,7 +13,7 @@ lint:
 	ruff check evalforge/
 
 eval:
-	evalforge evaluate golden_datasets/v1_basic.json
+	evalforge evaluate golden_datasets/v1_basic.json --fail-under 0.5
 
 api:
 	uvicorn evalforge.api.server:app --reload

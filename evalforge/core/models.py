@@ -7,11 +7,11 @@ EvalResults make an EvalRun. That's the whole object graph.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime
 from enum import StrEnum
-from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 def _now() -> datetime:
@@ -19,8 +19,9 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _short_id() -> str:
-    return uuid4().hex[:8]
+def stable_case_id(input_text: str) -> str:
+    """ID for a case that didn't come with one: same question, same ID, every load."""
+    return "tc-" + hashlib.sha256(input_text.encode("utf-8")).hexdigest()[:12]
 
 
 class MetricName(StrEnum):
@@ -45,12 +46,22 @@ class MetricName(StrEnum):
 class EvalTestCase(BaseModel):
     """A single thing we want to score."""
 
-    id: str = Field(default_factory=_short_id)
+    id: str = ""                                     # hash of `input` if not given
     input: str                                       # the user's question
     actual_output: str                               # what the pipeline answered
     retrieval_context: list[str] = Field(default_factory=list)
     expected_output: str | None = None               # ground truth, if we have it
     metadata: dict = Field(default_factory=dict)     # domain, difficulty, tags...
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_missing_id(cls, data):
+        # Run comparison joins on this ID, so it must never be random or None.
+        if isinstance(data, dict) and isinstance(data.get("input"), str):
+            case_id = data.get("id")
+            if case_id is None or (isinstance(case_id, str) and not case_id.strip()):
+                return {**data, "id": stable_case_id(data["input"])}
+        return data
 
 
 class MetricResult(BaseModel):

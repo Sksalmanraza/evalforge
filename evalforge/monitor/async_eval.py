@@ -9,12 +9,15 @@ Celery or a broker.
 
 from __future__ import annotations
 
+import logging
 import queue
 import threading
 from collections.abc import Callable
 
 from evalforge.core.models import EvalTestCase
 from evalforge.core.runner import EvalRunner
+
+log = logging.getLogger(__name__)
 
 
 class AsyncEvaluator:
@@ -39,16 +42,22 @@ class AsyncEvaluator:
                 tc = self._q.get(timeout=0.1)
             except queue.Empty:
                 continue
-            result = self.runner.evaluate_single(tc, run_id="online", config_name="prod")
-            if self.on_result:
-                self.on_result(result)
-            self._q.task_done()
+            try:
+                result = self.runner.evaluate_single(tc, run_id="online", config_name="prod")
+                if self.on_result:
+                    self.on_result(result)
+            except Exception:
+                # one bad case (or a judge outage) must not stop all monitoring
+                log.exception("online evaluation failed for case %s", tc.id)
+            finally:
+                self._q.task_done()
 
-    def join(self, timeout: float | None = None):
-        """Block until the queue drains (useful in tests/demos)."""
+    def join(self):
+        """Block until the queue drains. Call it before stop() to avoid losing cases."""
         self._q.join()
 
     def stop(self):
+        """Stop the worker. Cases still queued are not evaluated."""
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=2.0)

@@ -35,13 +35,13 @@ A practical guide to which metric to reach for, and when. The short version: sta
 
 **Internal knowledge base / docs Q&A.** Lean on retrieval metrics: `contextual_precision` and `contextual_recall` tell you whether the problem is the retriever or the generator. `context_overlap` is a free early-warning for grounding.
 
-**High-stakes domains (medical, legal, financial).** `safety_compliance` and `faithfulness` with high thresholds, gated in CI. Convert any red-team finding into a regression case (see the red-team module).
+**High-stakes domains (medical, legal, financial).** `safety_compliance` and `faithfulness` with high thresholds, gated in CI.
 
 **Cost-sensitive / high-traffic.** Run heuristics on 100% of traffic, sample LLM metrics on a small deterministic slice (see `monitor/sampler.py`). The heuristics catch the cheap failures; the sampled LLM judge catches the subtle ones without judging every request.
 
 ## On thresholds
 
-Thresholds are product decisions, not universal constants. A refund bot might demand `faithfulness >= 0.9`; a brainstorming assistant might not care. Set them per metric, and treat a CI threshold as a contract: crossing it should block a merge. The `diagnose` command reads the same summary and suggests where a drop is coming from (retriever vs. generator vs. safety).
+Thresholds are product decisions, not universal constants. A refund bot might demand `faithfulness >= 0.9`; a brainstorming assistant might not care. Set them per metric, and treat a CI threshold as a contract: crossing it should block a merge. The `diagnose-run` command reads the same summary and suggests where a drop is coming from (retriever vs. generator vs. safety).
 
 ## Heuristic honesty
 

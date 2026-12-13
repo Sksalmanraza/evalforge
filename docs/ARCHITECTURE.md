@@ -36,23 +36,20 @@ SQLite (eval_runs + eval_results)
 
 ## Why these choices
 
-**Offline-first.** LLM judges are non-deterministic and cost money. If the only way to run the tool is to pay OpenAI, most people never run it — including the reviewer looking at this repo. So the heuristic metrics, stats, red-team scanner, sampler, and alerter are all pure-stdlib and deterministic. The LLM metrics are a strict addition, gated behind `OPENAI_API_KEY`, imported lazily so the package works whether or not `deepeval` is installed.
+**Offline-first.** LLM judges are non-deterministic and cost money. If the only way to run the tool is to pay OpenAI, most people never run it — including the reviewer looking at this repo. So the heuristic metrics, stats, sampler, and alerter are all pure-stdlib and deterministic. The LLM metrics are a strict addition, gated behind `OPENAI_API_KEY`, imported lazily so the package works whether or not `deepeval` is installed.
 
 **SQLite, not a service.** The whole point of storing results is trend and comparison queries, and those are trivial SQL. SQLite means zero setup and the DB is a single file you can inspect with any tool. The store's schema (one row per run, one row per case-metric score) is deliberately denormalised toward the read patterns — pulling "every faithfulness score for config X" is one indexed SELECT.
 
-**Pure-Python statistics.** The paired bootstrap is ~30 lines of `random` + `statistics`, no numpy/scipy. Partly to keep the dependency footprint small, partly because the method is more legible when you can read it. A paired bootstrap (not a t-test) because the two configs are scored on the *same* cases, and eval-score distributions are rarely normal.
+**Pure-Python statistics.** The paired bootstrap is ~30 lines of `random` + `statistics`, no numpy/scipy. Partly to keep the dependency footprint small, partly because the method is more legible when you can read it. Scores are joined on case ID, and runs over different cases are rejected, because a paired test on mismatched cases is meaningless. A paired bootstrap (not a t-test) because the two configs are scored on the *same* cases, and eval-score distributions are rarely normal.
 
-**Red-team target as a plain callable.** A target is just `(prompt, context) -> response`. That's the minimum coupling: it can be your real pipeline, a mock, or one of the built-in demo targets, and the scanner works in CI with no model attached. Each attack owns its own success predicate, so "did this attack win?" is a local, offline decision.
-
-**Lazy imports for anything heavy.** `deepeval`, `ragas`, `streamlit`, `pandas` are all imported inside functions, never at module top level. This is why `import evalforge` works in a bare environment and why the offline test suite has no optional dependencies.
+**Lazy imports for anything heavy.** Inside the `evalforge` package, `deepeval` is only imported inside functions, never at module top level. The dashboard, which needs `streamlit` and `pandas`, lives outside the package. This is why `import evalforge` works in a bare environment and why the offline test suite has no optional dependencies.
 
 ## Module responsibilities
 
 - `core/` — models, runner, store. No metric logic lives here; the runner only orchestrates.
 - `metrics/` — every metric plus the registry that maps names to instances. The registry is the only place that knows the full catalogue.
-- `datasets/` — I/O and provenance (loading, hashing, diffing, synthetic generation).
+- `datasets/` — I/O and provenance (loading, stable case IDs, hashing, diffing).
 - `comparison/` — statistics, A/B, and diagnosis. Reads from the store, computes, returns plain dicts.
-- `redteam/` — attacks, scanner, and the attack→regression bridge.
 - `monitor/` — the production-shaped patterns: sampling, async eval, alerting.
 - `api/` — a thin read layer. No business logic; it calls the same functions the CLI does.
 - `dashboard/` — presentation only; talks to the API.

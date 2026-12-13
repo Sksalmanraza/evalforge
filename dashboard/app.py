@@ -30,7 +30,11 @@ def api_get(path, **params):
                  "`uvicorn evalforge.api.server:app --reload`")
         st.stop()
     except requests.exceptions.HTTPError as e:
-        st.warning(f"API error: {e}")
+        try:
+            detail = e.response.json()["detail"]
+        except (ValueError, KeyError):
+            detail = e
+        st.warning(f"API error: {detail}")
         return None
 
 
@@ -59,7 +63,7 @@ with tab_overview:
         for col, (metric, stats) in zip(cols, summary.items(), strict=False):
             col.metric(metric, f"{stats['mean']:.3f}", f"{stats['pass_rate']:.0%} pass")
         st.bar_chart(df["mean"])
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df)
 
     diag = api_get(f"/runs/{selected}/diagnosis")
     if diag and diag.get("findings"):
@@ -97,15 +101,16 @@ with tab_compare:
                     "A": c["mean_a"],
                     "B": c["mean_b"],
                     "delta": c["delta"],
+                    "95% CI": f"[{c['ci_95'][0]:+.3f}, {c['ci_95'][1]:+.3f}]",
                     "p-value": c["p_value"],
                     "significant": c["significant"],
                 })
-            st.dataframe(pd.DataFrame(rows), use_container_width=True)
+            st.dataframe(pd.DataFrame(rows))
 
 with tab_failures:
     st.subheader("Worst-performing cases")
     worst = api_get(f"/runs/{selected}/worst", limit=25) or []
     if worst:
-        st.dataframe(pd.DataFrame(worst), use_container_width=True)
+        st.dataframe(pd.DataFrame(worst))
     else:
         st.success("No failing cases in this run.")

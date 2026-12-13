@@ -60,9 +60,9 @@ class DeepEvalMetric(Metric):
         return cls(threshold=self.threshold, model=self.judge_model)
 
     def score(self, tc: EvalTestCase):
+        metric = self._build()   # first: raises a clear error if key or library is missing
         from deepeval.test_case import LLMTestCase
 
-        metric = self._build()
         de_tc = LLMTestCase(
             input=tc.input,
             actual_output=tc.actual_output,

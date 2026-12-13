@@ -48,12 +48,13 @@ def paired_bootstrap(
     hi = resampled[int(0.975 * n_resamples)]
 
     # p-value: fraction of resamples on the other side of zero from the observed
-    # effect, doubled for a two-sided test. Clamped to [0, 1].
+    # effect, doubled for a two-sided test. The +1s stop it ever reaching exactly
+    # zero, a claim a finite number of resamples can't support.
     if observed >= 0:
-        tail = sum(1 for d in resampled if d <= 0) / n_resamples
+        crossed = sum(1 for d in resampled if d <= 0)
     else:
-        tail = sum(1 for d in resampled if d >= 0) / n_resamples
-    p_value = min(1.0, 2 * tail)
+        crossed = sum(1 for d in resampled if d >= 0)
+    p_value = min(1.0, 2 * (crossed + 1) / (n_resamples + 1))
 
     return {
         "mean_a": round(mean(a), 4),

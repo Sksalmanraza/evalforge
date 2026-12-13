@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException
 
-from evalforge.comparison.ab_test import compare_runs
+from evalforge.comparison.ab_test import RunNotFoundError, compare_runs
 from evalforge.comparison.diagnosis import diagnose
 from evalforge.core.store import EvalStore
 
@@ -61,5 +61,7 @@ def score_trend(metric: str, config: str | None = None):
 def compare(run_a: str, run_b: str):
     try:
         return compare_runs(get_store(), run_a, run_b)
-    except ValueError as e:
+    except RunNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    except ValueError as e:   # both runs exist but can't be paired
+        raise HTTPException(status_code=409, detail=str(e)) from e

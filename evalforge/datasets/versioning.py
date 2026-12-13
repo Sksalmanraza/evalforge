@@ -15,7 +15,12 @@ from evalforge.core.models import EvalTestCase
 
 
 def content_hash(cases: list[EvalTestCase]) -> str:
-    """Stable hash of a dataset's content, independent of ordering."""
+    """Stable hash of the golden part of a dataset: questions and expected answers.
+
+    Independent of ordering. Deliberately ignores actual_output and
+    retrieval_context, which the pipeline under test produces: two configs run
+    over the same golden set should share a hash.
+    """
     fingerprints = sorted(
         hashlib.sha256(
             json.dumps(
@@ -48,6 +53,6 @@ def diff(old: list[EvalTestCase], new: list[EvalTestCase]) -> dict:
 
 
 def _changed(a: EvalTestCase, b: EvalTestCase) -> bool:
-    return (a.input, a.actual_output, a.expected_output) != (
-        b.input, b.actual_output, b.expected_output
+    return (a.input, a.actual_output, a.expected_output, a.retrieval_context) != (
+        b.input, b.actual_output, b.expected_output, b.retrieval_context
     )

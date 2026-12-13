@@ -1,7 +1,7 @@
 """Turn a bag of failing scores into a root-cause hypothesis.
 
 This is deliberately a rule engine, not an LLM. When faithfulness is low but
-answer relevancy is fine, the pattern points at retrieval, not generation. When
+answer relevancy is fine, the pattern points at generation, not retrieval. When
 context recall is the thing tanking, the retriever isn't fetching the right
 chunks. Encoding those "if this pattern, suspect that component" rules is
 exactly the reproducible error-trace + root-cause-hypothesis workflow you want
@@ -61,7 +61,7 @@ def diagnose(summary: dict) -> list[dict]:
     if not findings:
         findings.append({
             "cause": "No obvious failure pattern.",
-            "suggested_fix": "Scores look healthy; inspect individual worst "
-                             "cases if a specific regression is suspected.",
+            "suggested_fix": "No rule matched, which doesn't mean the run passed; "
+                             "inspect the lowest-scoring cases.",
         })
     return findings

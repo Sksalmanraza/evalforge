@@ -1,5 +1,7 @@
 # EvalForge
 
+[![EvalForge CI](https://github.com/Sksalmanraza/evalforge/actions/workflows/eval-ci.yml/badge.svg?branch=main)](https://github.com/Sksalmanraza/evalforge/actions/workflows/eval-ci.yml)
+
 **A RAG evaluation toolkit: score a golden dataset, compare two configs with a paired bootstrap, get a root-cause hypothesis, and gate CI on the result.**
 
 EvalForge scores answers your RAG pipeline has **already produced**. You give it a dataset of questions, answers and retrieved context; it does not run the pipeline for you.

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "mh-001",
+    "input": "If I'm a student on the annual plan, what currency and discount apply?",
+    "actual_output": "As a student you get 20% off, and annual plans can be paid in JPY as well as USD, EUR, and GBP [1][2].",
+    "retrieval_context": [
+      "Students receive a 20% discount when they verify a valid .edu email address.",
+      "Accepted currencies: USD, EUR, GBP. Annual plans additionally support JPY."
+    ],
+    "expected_output": "20% student discount; annual plans support JPY plus USD, EUR, GBP.",
+    "metadata": {"domain": "sales", "difficulty": "hard", "type": "multi_hop"}
+  },
+  {
+    "id": "mh-002",
+    "input": "I started a trial yesterday. When does it end and do I need a card to keep using it?",
+    "actual_output": "Your 14-day trial ends 14 days after you started it. No credit card is needed to start, but you'll need to add one to continue on a paid plan afterward [1][2].",
+    "retrieval_context": [
+      "A 14-day free trial is available for all paid plans; no credit card is required to start.",
+      "After the trial ends, add a payment method to continue on a paid plan."
+    ],
+    "expected_output": "Trial lasts 14 days; no card to start, card needed to continue afterward.",
+    "metadata": {"domain": "billing", "difficulty": "hard", "type": "multi_hop"}
+  },
+  {
+    "id": "mh-003",
+    "input": "Can I return a used product and get my money back within the refund window?",
+    "actual_output": "The 30-day refund applies to unused products in original packaging, so a used product would not qualify [1][2].",
+    "retrieval_context": [
+      "All customers are eligible for a 30-day full refund at no extra cost.",
+      "Products must be returned in their original packaging, unused."
+    ],
+    "expected_output": "No; the refund only covers unused products in original packaging.",
+    "metadata": {"domain": "customer_support", "difficulty": "hard", "type": "multi_hop"}
+  }
+]

@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "evalforge"
+version = "0.1.0"
+description = "A unified RAG evaluation toolkit: metrics, comparison, red-teaming, CI, and monitoring."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Your Name", email = "you@example.com" }]
+keywords = ["llm", "evaluation", "rag", "ragas", "deepeval", "testing"]
+
+dependencies = [
+    "pydantic>=2.5",
+    "typer>=0.12",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# LLM-judged metrics + synthetic data generation. Not needed for the offline
+# heuristic metrics, the stats, the red-team scanner, or the monitor.
+llm = [
+    "deepeval>=1.0",
+    "ragas>=0.1",
+]
+# Dashboard is a separate extra so the core install stays light.
+dashboard = [
+    "streamlit>=1.33",
+    "pandas>=2.0",
+    "requests>=2.31",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+evalforge = "evalforge.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["evalforge"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# a pragmatic, non-fussy set: pyflakes + pycodestyle + isort + bugbear
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]   # line length is handled by the formatter, don't double-warn
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

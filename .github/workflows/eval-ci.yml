@@ -1,0 +1,46 @@
+name: EvalForge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check evalforge/
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      # The offline test suite needs no API key -- this is the gate that
+      # actually blocks a bad PR from merging.
+      - run: pytest -v
+
+  # This job only runs the LLM-judged regression tests, and only when an API
+  # key is configured as a repo secret. It won't fail forks/PRs that can't see
+  # the secret -- it just skips. Uncomment `deepeval` install once you add it.
+  rag-regression:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - name: Run LLM regression tests (skips without key)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: pytest tests/test_rag_regression.py -v

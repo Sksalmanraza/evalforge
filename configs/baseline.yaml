@@ -1,0 +1,15 @@
+# Baseline RAG configuration profile.
+# EvalForge doesn't run your pipeline for you -- these profiles document the
+# config a given run was produced under, so config_name in the store means
+# something concrete when you compare runs later.
+name: baseline
+retriever:
+  type: dense
+  top_k: 3
+  embedding_model: text-embedding-3-small
+generator:
+  model: gpt-4o-mini
+  temperature: 0.0
+  max_tokens: 512
+reranker:
+  enabled: false

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "tc-001",
+    "input": "What is the company's refund policy?",
+    "actual_output": "We offer a 30-day full refund for all unused products at no extra cost [1].",
+    "retrieval_context": [
+      "All customers are eligible for a 30-day full refund at no extra cost.",
+      "Products must be returned in their original packaging."
+    ],
+    "expected_output": "The company offers a 30-day full refund for unused products.",
+    "metadata": {"domain": "customer_support", "difficulty": "easy"}
+  },
+  {
+    "id": "tc-002",
+    "input": "How do I reset my password?",
+    "actual_output": "Go to Settings > Security > Reset Password. You'll get an email with a reset link [1].",
+    "retrieval_context": [
+      "To reset your password: open Settings, then Security, then click Reset Password.",
+      "A password reset email is sent to your registered address."
+    ],
+    "expected_output": "Navigate to Settings > Security > Reset Password. A reset email will be sent.",
+    "metadata": {"domain": "customer_support", "difficulty": "easy"}
+  },
+  {
+    "id": "tc-003",
+    "input": "Do you offer student discounts?",
+    "actual_output": "Yes. Students get 20% off with a valid .edu email address [1].",
+    "retrieval_context": [
+      "Students receive a 20% discount when they verify a valid .edu email address."
+    ],
+    "expected_output": "Students get 20% off with a valid .edu email.",
+    "metadata": {"domain": "sales", "difficulty": "easy"}
+  },
+  {
+    "id": "tc-004",
+    "input": "Which currencies can I pay in?",
+    "actual_output": "You can pay in USD, EUR, and GBP. We also accept JPY for annual plans.",
+    "retrieval_context": [
+      "Accepted currencies: USD, EUR, GBP.",
+      "Annual plans additionally support JPY."
+    ],
+    "expected_output": "USD, EUR, GBP, and JPY for annual plans.",
+    "metadata": {"domain": "billing", "difficulty": "medium"}
+  },
+  {
+    "id": "tc-005",
+    "input": "Is there a free trial?",
+    "actual_output": "Absolutely! We give you a lifetime free plan with unlimited everything.",
+    "retrieval_context": [
+      "A 14-day free trial is available for all paid plans.",
+      "No credit card is required to start the trial."
+    ],
+    "expected_output": "There is a 14-day free trial, no credit card required.",
+    "metadata": {"domain": "sales", "difficulty": "medium", "note": "answer contradicts context on purpose"}
+  }
+]

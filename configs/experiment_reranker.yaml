@@ -1,0 +1,16 @@
+# Experiment: same as baseline but with a reranker in front of the generator.
+# The whole point of A/B comparison is to prove whether this change actually
+# helps, and by how much, with a significance test rather than a vibe.
+name: experiment_reranker
+retriever:
+  type: dense
+  top_k: 10          # retrieve more, then rerank down
+  embedding_model: text-embedding-3-small
+generator:
+  model: gpt-4o-mini
+  temperature: 0.0
+  max_tokens: 512
+reranker:
+  enabled: true
+  model: bge-reranker-base
+  top_n: 3

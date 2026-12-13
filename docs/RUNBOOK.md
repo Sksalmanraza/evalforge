@@ -1,0 +1,61 @@
+# Runbook
+
+Operational notes for running EvalForge in CI and in a production monitoring loop. Written as the doc you'd actually reach for when something's on fire.
+
+## CI gating
+
+The offline test suite (`pytest`, no key) is the gate that blocks merges. It's fast and deterministic, so it can run on every PR and every fork. The LLM regression tests (`tests/test_rag_regression.py`) skip automatically when `OPENAI_API_KEY` isn't set, and in CI only run on PRs where the secret is available (see `.github/workflows/eval-ci.yml`).
+
+**To add a quality gate on a real metric:** put the LLM-judged assertion in `test_rag_regression.py`, set the threshold to your contract (e.g. faithfulness ≥ 0.85), and add `OPENAI_API_KEY` as a repository secret. A regression that drops below the threshold then fails the PR.
+
+## Reading a failing run
+
+1. `evalforge history` — find the run id.
+2. `evalforge diagnose-run <run_id>` — get the rule-based root-cause hypothesis. Low faithfulness + healthy relevancy points at the generator (hallucination); low contextual recall points at the retriever.
+3. Hit `GET /runs/<run_id>/worst` (or the dashboard's failure tab) for the actual lowest-scoring cases and the judge's reasons.
+4. If pass rate dropped between two runs, `evalforge compare <old> <new>` tells you whether the drop is statistically real or noise before you go chasing it.
+
+## Production monitoring loop
+
+The pieces are in `monitor/`. A minimal loop:
+
+```python
+from evalforge.monitor import HashSampler, RollingAverageAlerter, AsyncEvaluator
+
+sampler = HashSampler(sample_rate=0.05)          # evaluate 5% of traffic
+alerter = RollingAverageAlerter(window=200, z=2.0)
+evaluator = AsyncEvaluator(metrics=["context_overlap"], on_result=handle)
+evaluator.start()
+
+def on_request(request_id, question, answer, context):
+    if sampler.should_sample(request_id):        # deterministic in/out
+        evaluator.submit(build_test_case(question, answer, context))
+
+def handle(result):
+    for mr in result.metric_results:
+        alert = alerter.observe(mr.metric_name, mr.score)
+        if alert:
+            page_oncall(alert["message"])
+```
+
+**Why hash-based sampling:** the same `request_id` is always either in or out of the sample, so coverage is reproducible and you can reason about which requests get evaluated. `random.random()` can't give you that.
+
+**Async on purpose:** evaluation runs on a worker thread so it never adds latency to the user's response. The in-process `AsyncEvaluator` is a stand-in — in a real deployment you'd swap the internal queue for a broker (Celery, SQS, etc.) but keep the `submit` / `on_result` shape.
+
+## Alert tuning
+
+`RollingAverageAlerter` fires when a score drops more than `z` standard deviations below its rolling mean.
+
+- **Too many alerts:** raise `z` (try 2.5–3.0) or widen `window` so the baseline is steadier.
+- **Missing real drops:** lower `z`, or shrink `window` so it reacts faster.
+- **Cold start:** no alerts fire until `min_samples` observations have accumulated — by design, so you don't page on the first few noisy points.
+
+A zero-variance window (perfectly flat history) will fire on any downward move, which is the correct behaviour: if quality has been pinned at one value and suddenly isn't, that's an anomaly.
+
+## Datasets and provenance
+
+Before blaming the model for a score change, rule out the dataset. `evalforge dataset diff old.json new.json` shows added/removed/changed cases and a content hash for each version. If the hash changed, the dataset moved underneath you — investigate that first.
+
+## Red-team cadence
+
+Run `evalforge redteam scan --target <your_pipeline>` on a schedule (a nightly CI job works well). Any attack that succeeds should be written out with `--save-regressions` and folded into the golden set, so a fixed vulnerability can never silently regress.
